@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Midjourney --sref Library</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f5f5f3;color:#1a1a1a;padding:1.5rem}
+h1{font-size:22px;font-weight:500;margin-bottom:4px}
+.sub{font-size:13px;color:#777;margin-bottom:1rem}
+.stats{display:flex;gap:8px;margin-bottom:1.25rem;flex-wrap:wrap}
+.stat{background:#fff;border:1px solid #e8e8e4;border-radius:8px;padding:5px 12px;font-size:12px;color:#666}
+.stat b{color:#1a1a1a}
+.controls{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.controls input{flex:1;min-width:180px;padding:8px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;background:#fff;outline:none}
+.controls input:focus{border-color:#aaa}
+.vbtn{padding:6px 12px;border:1px solid #ddd;border-radius:8px;background:#fff;font-size:12px;cursor:pointer;color:#666;transition:all .15s;white-space:nowrap}
+.vbtn.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:.6rem}
+.tag{font-size:11px;padding:3px 9px;border-radius:20px;border:1px solid #e0e0da;cursor:pointer;color:#666;background:#f5f5f3;transition:all .15s;white-space:nowrap}
+.tag:hover{border-color:#bbb;color:#333}
+.tag.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.src-row{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:1rem}
+.sf{font-size:10px;padding:2px 8px;border-radius:20px;border:1px solid #e0e0da;cursor:pointer;color:#888;background:#f5f5f3;transition:all .15s;white-space:nowrap}
+.sf.active{background:#4f46e5;color:#fff;border-color:#4f46e5}
+.count{font-size:12px;color:#999;margin-bottom:.75rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.grid.compact{grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:7px}
+.card{background:#fff;border:1px solid #e8e8e4;border-radius:12px;overflow:hidden;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.card:hover{border-color:#bbb;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.card.selected{border-color:#4f46e5;border-width:1.5px;box-shadow:0 0 0 3px rgba(79,70,229,.08)}
+.card.is-new .card-name::after{content:"  ✦";font-size:9px;color:#4f46e5}
+.prev{position:relative;width:100%;height:108px;overflow:hidden;background:#ebe9e2}
+.prev.ch{height:68px}
+.prev img,.prev canvas{width:100%;height:100%;object-fit:cover;display:block}
+.ext-link{position:absolute;top:6px;right:6px;font-size:10px;padding:2px 7px;border-radius:5px;background:rgba(0,0,0,.5);color:#fff;text-decoration:none;opacity:0;transition:opacity .2s;z-index:2;white-space:nowrap}
+.card:hover .ext-link{opacity:1}
+.sv-pill{position:absolute;bottom:6px;left:6px;font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(0,0,0,.42);color:#fff;font-family:monospace;z-index:2}
+.src-pill{position:absolute;bottom:6px;right:6px;font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(0,0,0,.3);color:rgba(255,255,255,.85);z-index:2;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card-body{padding:10px 11px 9px}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:5px;margin-bottom:5px}
+.card-name{font-size:13px;font-weight:500;line-height:1.3;color:#1a1a1a}
+.grid.compact .card-name{font-size:12px}
+.badge{font-size:10px;padding:2px 7px;border-radius:20px;white-space:nowrap;flex-shrink:0;font-weight:500}
+.b-cinematic{background:#DBEAFE;color:#1E40AF}
+.b-surreal{background:#EDE9FE;color:#5B21B6}
+.b-artsy{background:#FCE7F3;color:#9D174D}
+.b-illustration{background:#D1FAE5;color:#065F46}
+.b-editorial{background:#FEF3C7;color:#92400E}
+.b-dark{background:#F3F4F6;color:#374151}
+.b-cyberpunk{background:#CCFBF1;color:#0F766E}
+.b-3d{background:#FFEDD5;color:#9A3412}
+.b-retro{background:#FEF9C3;color:#78350F}
+.b-pop{background:#FAE8FF;color:#7E22CE}
+.b-fashion{background:#E0F2FE;color:#0369A1}
+.b-blend{background:#FEE2E2;color:#991B1B}
+.card-desc{font-size:11.5px;color:#777;line-height:1.45;margin-bottom:7px}
+.grid.compact .card-desc{display:none}
+.card-foot{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #f0f0ec;padding-top:7px;gap:4px}
+.code{font-family:"SF Mono",Monaco,monospace;font-size:10px;color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:112px}
+.cbtn{font-size:10px;padding:2px 8px;border-radius:6px;border:1px solid #e0e0da;background:#fff;color:#777;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.cbtn:hover{background:#f5f5f3}
+.cbtn.ok{color:#059669;border-color:#059669}
+.combiner{background:#fff;border:1px solid #e8e8e4;border-radius:12px;padding:12px 14px;margin-bottom:1rem}
+.combiner h3{font-size:13px;font-weight:500;color:#1a1a1a;margin-bottom:8px}
+.combo-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cs{font-size:11px;padding:4px 10px;border:1.5px dashed #d0d0c8;border-radius:8px;color:#bbb;background:#fafaf8;min-width:80px;transition:all .15s}
+.cs.filled{border-style:solid;border-color:#4f46e5;color:#333;background:#fff}
+.combo-copy{font-size:12px;padding:5px 14px;border-radius:8px;border:1px solid #e0e0da;background:#fff;cursor:pointer;color:#555;font-weight:500}
+.combo-copy:hover{background:#f5f5f3}
+.combo-clear{font-size:11px;color:#bbb;cursor:pointer;padding:4px 6px}
+.combo-clear:hover{color:#888}
+.tip{font-size:11.5px;color:#666;padding:8px 12px;background:#f0f0ff;border-radius:8px;border-left:2px solid #818cf8;margin-bottom:1rem;line-height:1.5}
+.empty{text-align:center;padding:2rem;color:#bbb;font-size:13px}
+</style>
+</head>
+<body>
+<h1>Midjourney --sref Library</h1>
+<p class="sub">Закладки X + @alban_gz · @michaelrabone · @sergeantsref · @srefbites · @promptsref · @mjsrefcode · @gnrlyxyz · @lloydcreates · @Midlibrary_io + sref-code.com · Lummi.ai · Апрель 2026</p>
+<div class="stats">
+  <div class="stat"><b id="tc">0</b> кодов</div>
+  <div class="stat"><b>12</b> категорий</div>
+  <div class="stat"><b id="newc">0</b> ✦ из X</div>
+  <div class="stat">V6 + <b>V7</b> native</div>
+</div>
+
+<div class="combiner">
+  <h3>Комбайнер — кликни карточку (до 3 кодов)</h3>
+  <div class="combo-row">
+    <span class="cs" id="cs0">пусто</span>
+    <span style="color:#ddd;font-size:14px">+</span>
+    <span class="cs" id="cs1">пусто</span>
+    <span style="color:#ddd;font-size:14px">+</span>
+    <span class="cs" id="cs2">пусто</span>
+    <button class="combo-copy" onclick="comboCopy()">Копировать --sref</button>
+    <span class="combo-clear" onclick="comboClear()">✕</span>
+  </div>
+</div>
+
+<div class="tip">💡 <b>Клик</b> по карточке — добавить в комбайнер. Hover → <b>preview ↗</b>. <span style="color:#4f46e5;font-weight:500">✦</span> = найдено в X.</div>
+
+<div class="controls">
+  <input type="text" id="search" placeholder="Поиск: название, описание, код, автор..." oninput="render()">
+  <button class="vbtn active" id="vb-full" onclick="setView('full')">Подробно</button>
+  <button class="vbtn" id="vb-compact" onclick="setView('compact')">Компактно</button>
+  <button class="vbtn" id="vb-new" onclick="toggleNew()">✦ Новые</button>
+</div>
+
+<div class="tags" id="tags"></div>
+<div class="src-row" id="srcs"></div>
+<div class="count" id="count"></div>
+<div class="grid" id="grid"></div>
+
+<script>
+const S='https://sref-code.com/wp-content/uploads/';
+const SDATES=[
+  ['2026/03','jpeg'],['2026/03','jpg'],['2026/02','jpeg'],['2026/02','jpg'],
+  ['2026/01','jpeg'],['2026/01','jpg'],['2025/12','jpeg'],['2025/12','jpg'],
+  ['2025/11','jpeg'],['2025/11','jpg'],['2025/10','jpeg'],['2025/10','jpg'],
+  ['2025/09','jpeg'],['2025/09','jpg'],['2025/08','jpeg'],['2025/08','jpg'],
+  ['2025/07','jpeg'],['2025/07','jpg'],['2025/06','jpeg'],['2025/06','jpg'],
+  ['2025/05','jpeg'],['2025/05','jpg'],['2025/04','jpeg'],['2025/04','jpg'],
+  ['2025/03','jpeg'],['2025/03','jpg'],['2024/12','jpeg'],['2024/12','jpg'],
+];
+const IMG={
+  '853866018':'https://pbs.twimg.com/media/HEuWqLNW4AAdZ7G?format=jpg&name=medium',
+  '3889935155':'https://pbs.twimg.com/media/HEqfdKfaQAADM9S?format=jpg&name=medium',
+  '2458935905':'https://pbs.twimg.com/media/HEpNECpagAAHjx7?format=jpg&name=medium',
+  '3530132817':'https://pbs.twimg.com/media/HEpNECpagAAHjx7?format=jpg&name=medium',
+  '1248453336':'https://pbs.twimg.com/media/HEpNECpagAAHjx7?format=jpg&name=medium',
+  '2208675465':'https://pbs.twimg.com/media/HEpNECpagAAHjx7?format=jpg&name=medium',
+  '109694857':'https://pbs.twimg.com/media/HEajDIna0AABpBf?format=jpg&name=medium',
+  '1675130202':'https://pbs.twimg.com/media/HEajDIna0AABpBf?format=jpg&name=medium',
+  '1389363564':'https://pbs.twimg.com/media/HEajDIna0AABpBf?format=jpg&name=medium',
+  '745276785':'https://pbs.twimg.com/media/HEQXFgzbAAAwBqp?format=jpg&name=medium',
+  '1686627139':'https://pbs.twimg.com/media/HEaXyw0WYAAuNtU?format=jpg&name=medium',
+  '2004276343':'https://pbs.twimg.com/media/HEQRBXGbAAAUCTa?format=jpg&name=medium',
+  '2379734054':'https://pbs.twimg.com/media/HERWz8kbYAAB4TE?format=jpg&name=medium',
+  '2620125341':'https://pbs.twimg.com/media/HEact-0bQAEacj3?format=jpg&name=medium',
+  '253630776':'https://pbs.twimg.com/media/HEN9ZGMWgAAPoto?format=jpg&name=medium',
+  '797204920':'https://pbs.twimg.com/media/HEpm8X2aIAAjpdh?format=jpg&name=medium',
+  '817452468':'https://pbs.twimg.com/media/HErSFnhb0AAhKfW?format=jpg&name=medium',
+  '1434090307':'https://pbs.twimg.com/media/HEpvYgQaAAABwUh?format=jpg&name=medium',
+  '3698811963':'https://pbs.twimg.com/media/HEUkmM5aoAAXHju?format=jpg&name=medium',
+  '428093428':'https://pbs.twimg.com/media/HAqh8VrbMAEmPsr?format=jpg&name=medium',
+  '2140787073':'https://pbs.twimg.com/media/HAqeCIvWEAE7M6C?format=jpg&name=medium',
+  '2332257998':'https://pbs.twimg.com/media/HAzwJhmXMAAgPgP?format=jpg&name=medium',
+  '2460783238':'https://pbs.twimg.com/media/HAqatKEWIAEY4MT?format=jpg&name=medium',
+  '2786162256':'https://pbs.twimg.com/media/HDFNGivWIAAiSnK?format=jpg&name=medium',
+  '3218967172':'https://pbs.twimg.com/media/HA-KdFiWcAABr0R?format=jpg&name=medium',
+  '293126613':'https://pbs.twimg.com/media/GuwWZAhXIAApa5u?format=jpg&name=medium',
+  '375869356':'https://pbs.twimg.com/media/GvKORtKWIAAJrat?format=jpg&name=medium',
+  '471699972':'https://pbs.twimg.com/media/Gu_x9utb0AEfEfA?format=jpg&name=medium',
+  '929343584':'https://pbs.twimg.com/media/GumRmr9XgAAs_Q2?format=jpg&name=medium',
+  '979725791':'https://pbs.twimg.com/media/Guky7HtWkAApER1?format=jpg&name=medium',
+  '2174393382':'https://pbs.twimg.com/amplify_video_thumb/2017257215024148480/img/1NR9ZwyCwnV2dqZV.jpg',
+  '232487201':'https://pbs.twimg.com/media/HEQ-AVjacAARt2V?format=jpg&name=medium',
+  '2645879446':'https://pbs.twimg.com/media/HEWMN4QbYAEiXY5?format=jpg&name=medium',
+  '1131371083':'https://pbs.twimg.com/tweet_video_thumb/HEEDbVGakAAMpLO.jpg',
+  '8006572439':'https://pbs.twimg.com/tweet_video_thumb/HEEKrIQaQAAbzz1.jpg',
+  '3216449703':'https://pbs.twimg.com/media/G-e0adwWIAAIb5l?format=jpg&name=medium',
+  '1904630900':'https://pbs.twimg.com/media/G_ecyKBWEAAPwO6?format=jpg&name=medium',
+  '1654751451':'https://pbs.twimg.com/media/G_ecyKBWEAAPwO6?format=jpg&name=medium',
+  '1572568403':'https://pbs.twimg.com/media/G_ecyKBWEAAPwO6?format=jpg&name=medium',
+  '2853812138':'https://pbs.twimg.com/media/G_ecyKBWEAAPwO6?format=jpg&name=medium',
+  '1053820644':'https://pbs.twimg.com/media/GtlEXMqXAAI_Nb8?format=jpg&name=medium',
+  '3137059270':'https://pbs.twimg.com/media/GrpQyOpXYAAiRGH?format=jpg&name=medium',
+  '3935292680':'https://pbs.twimg.com/media/GVhznvzW4AAO6y9?format=jpg&name=medium',
+  '3085617685':'https://pbs.twimg.com/media/GW4Mx9JWoAA70_3?format=jpg&name=medium',
+  '4194187207':'https://pbs.twimg.com/media/GZXp9l7XsAAIgBH?format=jpg&name=medium',
+  '3622088017':'https://pbs.twimg.com/media/GaF9H4LXwAEh2je?format=jpg&name=medium',
+  '1298955895':'https://pbs.twimg.com/media/GaxJw9AXUAE_o1O?format=jpg&name=medium',
+  '551031036':'https://pbs.twimg.com/media/GcOq1i_XgAApOl4?format=jpg&name=medium',
+  '534505':'https://cdn.prod.website-files.com/6645ebe9ea0696e0566142c7/670fc7842e3b13e69432584d_67051a4cb0a422960fa4cbe7_earth1.webp',
+  '4270736322':'https://cdn.prod.website-files.com/6645ebe9ea0696e0566142c7/670fe9388d58eb892a7994a3_66b3807c166934c3156dc461_GUN91NpWoAAXI-w-min.jpeg',
+  '2380670247':'https://cdn.prod.website-files.com/6645ebe9ea0696e0566142c7/670ff0cf9d6450d1dbb34c13_6683ffb36171fe993ed839ee_gq5uxdywaaa7u-i-min_batcheditor_fotor.webp',
+  '2713582720':'https://cdn.prod.website-files.com/6645ebe9ea0696e0566142c7/668d4bf389f635013a76b787_Screenshot%202024-07-09%20at%2016.23.53.webp',
+  '577817196':'https://cdn.prod.website-files.com/6645ebe9ea0696e0566142c7/667475be70de482fc67770f8_6672d28c76bbb3ca15141a0c_uc.webp',
+  '1857672673':'https://cdn.prod.website-files.com/6645ebe9ea0696e0566142c7/66747716f265bbaeccb04492_6672d27f2c7832a65973470f_uc.webp',
+  '3740460837':'https://cdn.prod.website-files.com/6645ebe9ea0696e0566142c7/6674779dba0ac7373828d7ac_6672d27b172cfe77e4ca4812_uc.webp',
+  '57040263':'https://cdn.prod.website-files.com/6645ebe9ea0696e0566142c7/667476d735c857c372c24579_6672d28010c1478d02c88661_uc.webp',
+  '2543406069':'https://cdn.prod.website-files.com/6645ebe9ea0696e0566142c7/670fc9600ab310502bdae953_6703e88557e79e2aefa9c3e8_surrealism3.webp',
+  '3887785008':'https://cdn.prod.website-files.com/6645ebe9ea0696e0566142c7/670fc96665dca867122cc954_6703e87f0ab4dc7e39e06e3e_surrealism1.webp',
+  '3908994546':'https://pbs.twimg.com/media/Gux5QgUXsAEcID5?format=jpg&name=medium',
+  '2876333223':'https://pbs.twimg.com/tweet_video_thumb/GyrnyJcacAIQjQd.jpg',
+  '469253942':'https://pbs.twimg.com/tweet_video_thumb/GyrnyJcacAIQjQd.jpg',
+  '3812520810':'https://pbs.twimg.com/tweet_video_thumb/GyrnyJcacAIQjQd.jpg',
+  '3649882589':'https://pbs.twimg.com/tweet_video_thumb/GywqPIjacAABNZ6.jpg',
+  '2381609445':'https://pbs.twimg.com/media/Gzz5ImQbcAAJRc7?format=jpg&name=medium',
+  '3355910629':'https://pbs.twimg.com/media/G1A368GaAAAjcm2?format=jpg&name=medium',
+  '4034808438':'https://pbs.twimg.com/media/G1qMDGXaAAIe_yq?format=jpg&name=medium',
+  '160004952':'https://pbs.twimg.com/media/G4jqDFla8AQz2Vx?format=jpg&name=medium',
+  '354248381':'https://pbs.twimg.com/media/GwQWFicXUAEKAVW?format=jpg&name=medium',
+  '280220109':'https://pbs.twimg.com/media/Gx_e3BpXAAIRUxe?format=jpg&name=medium',
+  '1754421482':'https://pbs.twimg.com/media/Gx_e3BpXAAIRUxe?format=jpg&name=medium',
+  '576015924':'https://pbs.twimg.com/media/Gy0_tIRWsAAwaim?format=jpg&name=medium',
+  '2091613754':'https://pbs.twimg.com/media/Gy0_tIRWsAAwaim?format=jpg&name=medium',
+  '3855719257':'https://pbs.twimg.com/media/Gy0_tIRWsAAwaim?format=jpg&name=medium',
+  '2807537748':'https://pbs.twimg.com/media/Gy99P73W4AAnQl-?format=jpg&name=medium',
+  '710942820':'https://pbs.twimg.com/media/G0VZASbXEAArtTO?format=jpg&name=medium',
+  '614112466':'https://pbs.twimg.com/media/G1KPH-WXsAAELB6?format=jpg&name=medium',
+  '2064329624':'https://pbs.twimg.com/media/G2FxW-RW0AAGEqr?format=jpg&name=medium',
+  '1110536585':'https://pbs.twimg.com/media/G5J_pa9XgAAdQqW?format=jpg&name=medium',
+  '3357202217':'https://pbs.twimg.com/media/G78n5BTWwAM88Ve?format=jpg&name=medium',
+  '240455564':'https://pbs.twimg.com/media/GlMUEqJWsAA8p1A?format=jpg&name=medium',
+  '2890778386':'https://pbs.twimg.com/media/GqvuRt0XoAAxj0v?format=jpg&name=medium',
+  '353696507':'https://pbs.twimg.com/media/HEpm8X2aIAAjpdh?format=jpg&name=medium',
+  '365512982':'https://pbs.twimg.com/media/HEQXFgzbAAAwBqp?format=jpg&name=medium',
+  '505192677':'https://pbs.twimg.com/media/GYufoCSW4AEzFxB?format=jpg&name=medium',
+  '1308058690':'https://pbs.twimg.com/media/GXHvUvFXoAIS8fj?format=jpg&name=medium',
+  '1632713428':'https://pbs.twimg.com/media/G-sVHUdbQAE5VBf?format=jpg&name=medium',
+  '4002550264':'https://pbs.twimg.com/media/G-AR1gWWYAAKC_3?format=jpg&name=medium',
+  '2337995590':'https://pbs.twimg.com/media/G-AR1gWWYAAKC_3?format=jpg&name=medium',
+  '881432184':'https://pbs.twimg.com/media/G-AR1gWWYAAKC_3?format=jpg&name=medium',
+  '987642324':'https://pbs.twimg.com/media/G9kz3X5aMAcpucT?format=jpg&name=medium',
+  '72544385':'https://pbs.twimg.com/media/G9uwJQyWIAIwTjb?format=jpg&name=medium',
+  '43130208':'https://pbs.twimg.com/media/G9uwJQyWIAIwTjb?format=jpg&name=medium',
+  '2529148576':'https://pbs.twimg.com/media/G8Y2Ty3WYAAgXi1?format=jpg&name=medium',
+  '2863884108':'https://pbs.twimg.com/media/G8Y2Ty3WYAAgXi1?format=jpg&name=medium',
+  '2710252949':'https://pbs.twimg.com/media/G78n5BTWwAM88Ve?format=jpg&name=medium',
+  '1030387099':'https://pbs.twimg.com/media/G7r22S3W0AABN6c?format=jpg&name=medium',
+  '593150173':'https://pbs.twimg.com/media/G6RYX0xWMAA9R81?format=jpg&name=medium',
+  '5660696873':'https://pbs.twimg.com/media/G6RYX0xWMAA9R81?format=jpg&name=medium',
+  '1760926510':'https://pbs.twimg.com/media/G67CkBxXEAAMmQW?format=jpg&name=medium',
+  '3845738024':'https://pbs.twimg.com/media/G41bxEXXwAABkDI?format=jpg&name=medium',
+  '3384207380':'https://pbs.twimg.com/media/G41bxEXXwAABkDI?format=jpg&name=medium',
+  '2834096042':'https://pbs.twimg.com/media/G4g8poZW8AA83IZ?format=jpg&name=medium',
+  '32182022':'https://pbs.twimg.com/media/G6NRzGAXYAAqSF6?format=jpg&name=medium',
+  '2620778401':'https://pbs.twimg.com/media/G6HBGytXsAELrLE?format=jpg&name=medium',
+  '1512508645':'https://pbs.twimg.com/media/G6HBGytXsAELrLE?format=jpg&name=medium',
+  '358265320':'https://pbs.twimg.com/media/G3OPkq_WIAABHMH?format=jpg&name=medium',
+  '2564150510':'https://pbs.twimg.com/media/G3OPkq_WIAABHMH?format=jpg&name=medium',
+  '524065184':'https://pbs.twimg.com/media/G2QdAMZXIAAiNUq?format=jpg&name=medium',
+  '4055222462':'https://pbs.twimg.com/media/G2QdAMZXIAAiNUq?format=jpg&name=medium',
+  '3815613880':'https://pbs.twimg.com/media/G2KwLJHXYAAjNVJ?format=jpg&name=medium',
+  '3221238778':'https://pbs.twimg.com/media/G0jTecAXMAAwyG5?format=jpg&name=medium',
+  '2715704299':'https://pbs.twimg.com/media/G1KPH-WXsAAELB6?format=jpg&name=medium',
+  '2750111136':'https://pbs.twimg.com/media/G1KPH-WXsAAELB6?format=jpg&name=medium',
+  '4132534447':'https://pbs.twimg.com/media/G-ZBb5oWkAAVv3i?format=jpg&name=medium',
+  '4097167747':'https://pbs.twimg.com/media/G6HBGytXsAELrLE?format=jpg&name=medium',
+  '1077200849':'https://pbs.twimg.com/media/G6HBGytXsAELrLE?format=jpg&name=medium',
+  '3312875328':'https://pbs.twimg.com/media/Gx5klQ5WcAAOYCu?format=jpg&name=medium',
+  '1555692806':'https://pbs.twimg.com/media/Gx_08VtWgAEUCiY?format=jpg&name=medium',
+  '2435232490':'https://pbs.twimg.com/media/GwQWFicXUAEKAVW?format=jpg&name=medium',
+  '37328401':'https://pbs.twimg.com/media/GwQWFicXUAEKAVW?format=jpg&name=medium',
+  '3219655125':'https://pbs.twimg.com/media/GvKORtKWIAAJrat?format=jpg&name=medium',
+  '3501372399':'https://pbs.twimg.com/media/Gu_x9utb0AEfEfA?format=jpg&name=medium',
+  '4135241451':'https://pbs.twimg.com/media/Gu_x9utb0AEfEfA?format=jpg&name=medium',
+  '2640953813':'https://pbs.twimg.com/media/GrJZLysWcAAd9Sw?format=jpg&name=medium',
+  '2639282179':'https://pbs.twimg.com/media/GnWYpnQXYAAdRpd?format=jpg&name=medium',
+  '1671577190':'https://pbs.twimg.com/media/GnSzByBWAAAMZxN?format=jpg&name=medium',
+  '3982351386':'https://pbs.twimg.com/media/Gk4IcDuXwAA2Ep1?format=jpg&name=medium',
+  '3309615299':'https://pbs.twimg.com/media/HEa2ueBX0AAtRpi?format=jpg&name=medium',
+  '1782138068':'https://pbs.twimg.com/media/HEaNjduWsAA_Gad?format=jpg&name=medium',
+  '1466376590':'https://pbs.twimg.com/media/HEQJo5RaMAAeAhe?format=jpg&name=medium',
+  '583267764':'https://pbs.twimg.com/media/HEQEAazWwAAQHDa?format=jpg&name=medium',
+  '1907670697':'https://pbs.twimg.com/media/HEP-HPVbUAAFybB?format=jpg&name=medium',
+  '1072740200':'https://pbs.twimg.com/media/HEPzIn2WUAEMFMe?format=jpg&name=medium',
+  '68062949':'https://pbs.twimg.com/media/HEL2ZpdaIAQo9hw?format=jpg&name=medium',
+  '2897418569':'https://pbs.twimg.com/media/HELf994XUAAA_8r?format=jpg&name=medium',
+  '4091488202':'https://pbs.twimg.com/media/HEC3B6KXgAAxi_P?format=jpg&name=medium',
+  '886813203':'https://pbs.twimg.com/media/HEComFdX0AE7I4N?format=jpg&name=medium',
+  '2792845417':'https://pbs.twimg.com/media/HEB_UrSacAAV6nU?format=jpg&name=medium',
+  '1193530331':'https://pbs.twimg.com/media/HEC8TsJWAAEJIsu?format=jpg&name=medium',
+  '1037530057':'https://pbs.twimg.com/media/HEB-auCaIAAlghq?format=jpg&name=medium',
+  '2784752697':'https://pbs.twimg.com/media/HEB5WdCbAAEKPxW?format=jpg&name=medium',
+  '1736964016':'https://pbs.twimg.com/media/HEB3nPLagAAl4fg?format=jpg&name=medium',
+  '1121665465':'https://pbs.twimg.com/media/HELJAsFXEAAvG29?format=jpg&name=medium',
+  '1464981288':'https://pbs.twimg.com/media/HDyDUW1bEAAMhMN?format=jpg&name=medium',
+  '995424473':'https://pbs.twimg.com/media/HDx9_iJWMAAeWS_?format=jpg&name=medium',
+  '4000130544':'https://pbs.twimg.com/media/HDx4dh-WoAAO5QX?format=jpg&name=medium',
+  '2439700222':'https://pbs.twimg.com/media/HDxn_sTbwAASzBO?format=jpg&name=medium',
+  '3547226477':'https://pbs.twimg.com/media/HDtRPxBW0AAujLo?format=jpg&name=medium',
+  '1514321292':'https://pbs.twimg.com/media/HDtMs3xXMAAMcQY?format=jpg&name=medium',
+  '4099921650':'https://pbs.twimg.com/media/HEUkmM5aoAAXHju?format=jpg&name=medium',
+  '3909654467':'https://pbs.twimg.com/media/HDznCCKakAA0XxM?format=jpg&name=medium',
+  '2371267810':'https://pbs.twimg.com/media/HDzYZSGXoAEy7yu?format=jpg&name=medium',
+  '3339499363':'https://pbs.twimg.com/media/HEVF5p0bYAMA_Ii?format=jpg&name=medium',
+  '1021494418':'https://pbs.twimg.com/media/HEDxFksa0AAtYWt?format=jpg&name=medium',
+  '4084282919':'https://pbs.twimg.com/media/HEA5ocwXAAAbnb7?format=jpg&name=medium',
+  '2679923727':'https://pbs.twimg.com/media/HD5o8YoXIAAzYe3?format=jpg&name=medium',
+  '4156795104':'https://pbs.twimg.com/media/HEwE0yaWoAAWe5H?format=jpg&name=medium',
+  '1299061047':'https://pbs.twimg.com/media/HExXMGIXUAA2LzQ?format=jpg&name=medium',
+  '2027984915':'https://pbs.twimg.com/media/HEvNycaXUAANolW?format=jpg&name=medium',
+  '4048435688':'https://pbs.twimg.com/media/HEEC0wDa4AAqC7U?format=jpg&name=medium',
+  '3797762624':'https://pbs.twimg.com/media/HEECWClacAAKQVO?format=jpg&name=medium',
+  '5664':'https://pbs.twimg.com/media/HDBHk-uaMAIU92N?format=jpg&name=medium',
+  '2699578329':'https://pbs.twimg.com/media/HDBHUoDaMAMpYnl?format=jpg&name=medium',
+  '449884454':'https://pbs.twimg.com/media/HDBGghpbMAAdSup?format=jpg&name=medium',
+  '3200615252':'https://pbs.twimg.com/media/HCnsCodawAI5UIW?format=jpg&name=medium',
+  '5877700996':'https://pbs.twimg.com/media/HCnnDzVawAMmkuA?format=jpg&name=medium',
+  '2077236407':'https://pbs.twimg.com/media/HCnmAiyawAMJrX7?format=jpg&name=medium',
+  '5704003364':'https://pbs.twimg.com/media/HCnlklibAAAMKln?format=jpg&name=medium',
+  '2583858235':'https://pbs.twimg.com/media/HCnlAlHbkAAqJg7?format=jpg&name=medium',
+  '5820891330':'https://pbs.twimg.com/media/HCnkgVHawAER3vc?format=jpg&name=medium',
+  '76399162':'https://pbs.twimg.com/media/HCjArSzboAA-8I8?format=jpg&name=medium',
+  '3746510673':'https://pbs.twimg.com/media/HBHSnlfaIAAyN_M?format=jpg&name=medium',
+  '32944651':'https://pbs.twimg.com/media/HA8MkyKbsAAIv7q?format=jpg&name=medium',
+  '798619805':'https://pbs.twimg.com/media/G_F3TpNWUAAhD8e?format=jpg&name=medium',
+  '1786954160':'https://pbs.twimg.com/media/G-g3dgKbQAEdtVw?format=jpg&name=medium',
+  '2019695462':'https://pbs.twimg.com/media/G-cjmrvW8AEMBjB?format=jpg&name=medium',
+  '2546905976':'https://pbs.twimg.com/media/G9DSpImX0AEPInB?format=jpg&name=medium',
+  '2003154966':'https://pbs.twimg.com/media/G80bdTHWwAAhVuF?format=jpg&name=medium',
+  '1164423244':'https://pbs.twimg.com/media/G7sZk9uaIAAQdD4?format=jpg&name=medium',
+  '3844540562':'https://pbs.twimg.com/media/G7pgH0qasAAeUcR?format=jpg&name=medium',
+  '3765455930':'https://pbs.twimg.com/media/HEwVPx9WgAAML9M?format=jpg&name=medium',
+  '3334386099':'https://pbs.twimg.com/media/HEnUZIwbEAAFvP5?format=jpg&name=medium',
+  '3272674855':'https://pbs.twimg.com/media/HEhsp3ka4AATpQ7?format=jpg&name=medium',
+  '2258046050':'https://pbs.twimg.com/media/HETY5dobYAAbNJ8?format=jpg&name=medium',
+  '2490504630':'https://pbs.twimg.com/media/HD44_DBWMAAQ3DP?format=jpg&name=medium',
+  '1931031335':'https://pbs.twimg.com/media/HDWEkblWwAA3VSV?format=jpg&name=medium',
+};
+const PAL={cinematic:['#c8a882','#7a6253','#4a3728','#e8d5b4','#2c1f14'],surreal:['#7b5ea7','#c084fc','#1e1b4b','#f0abfc','#312e81'],artsy:['#e11d48','#f97316','#facc15','#22d3ee','#a855f7'],illustration:['#10b981','#6366f1','#f59e0b','#ec4899','#06b6d4'],editorial:['#e7e5e4','#a8a29e','#57534e','#292524','#d6d3d1'],dark:['#18181b','#3f3f46','#71717a','#52525b','#09090b'],cyberpunk:['#00ffff','#ff00ff','#0f0f23','#7c3aed','#06b6d4'],'3d':['#e2e8f0','#94a3b8','#475569','#0f172a','#cbd5e1'],retro:['#f59e0b','#ef4444','#84cc16','#0ea5e9','#fde68a'],pop:['#f472b6','#818cf8','#34d399','#fbbf24','#fb7185'],fashion:['#1c1917','#78716c','#e7e5e4','#d6d3d1','#f5f5f4'],blend:['#4f46e5','#7c3aed','#ec4899','#f59e0b','#10b981']};
+
+function drawCanvas(cv,code,cat){
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  const pal=PAL[cat]||PAL.artsy;
+  let s=0;for(let i=0;i<code.length;i++)s=(s*31+code.charCodeAt(i))>>>0;
+  const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
+  const p=()=>pal[Math.floor(r()*pal.length)];
+  const grad=ctx.createLinearGradient(0,0,W,H);
+  grad.addColorStop(0,pal[Math.floor(r()*pal.length)]);
+  grad.addColorStop(0.5,pal[Math.floor(r()*pal.length)]);
+  grad.addColorStop(1,pal[Math.floor(r()*pal.length)]);
+  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+  const cat2style={
+    cinematic:()=>{for(let i=0;i<6;i++){ctx.fillStyle=p()+'55';ctx.fillRect(0,(H/6)*i,W,H/6+2)}const g=ctx.createRadialGradient(W*0.3,H*0.3,2,W*0.3,H*0.3,H*0.6);g.addColorStop(0,'rgba(255,240,200,0.7)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);for(let i=0;i<300;i++){ctx.fillStyle=`rgba(255,255,255,${r()*0.15})`;ctx.fillRect(r()*W,r()*H,1,1)}},
+    surreal:()=>{for(let i=0;i<8;i++){const g=ctx.createRadialGradient(r()*W,r()*H,2,r()*W,r()*H,20+r()*50);g.addColorStop(0,p()+'ee');g.addColorStop(1,p()+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(r()*W,r()*H,20+r()*40,0,Math.PI*2);ctx.fill()}for(let i=0;i<5;i++){ctx.strokeStyle=p()+'88';ctx.lineWidth=1+r()*3;ctx.beginPath();ctx.moveTo(r()*W,r()*H);for(let j=0;j<4;j++)ctx.bezierCurveTo(r()*W,r()*H,r()*W,r()*H,r()*W,r()*H);ctx.stroke()}},
+    artsy:()=>{for(let i=0;i<5;i++){ctx.fillStyle=p()+'cc';ctx.fillRect(r()*W,r()*H,30+r()*100,30+r()*80)}for(let i=0;i<8;i++){ctx.strokeStyle=p();ctx.lineWidth=3+r()*12;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(r()*W,r()*H);ctx.lineTo(r()*W,r()*H);ctx.stroke()}},
+    illustration:()=>{for(let i=0;i<6;i++){ctx.fillStyle=p()+'99';ctx.beginPath();ctx.ellipse(r()*W,r()*H,15+r()*60,15+r()*40,r()*Math.PI,0,Math.PI*2);ctx.fill()}ctx.strokeStyle=pal[0]+'cc';ctx.lineWidth=1;for(let i=0;i<10;i++){ctx.beginPath();ctx.moveTo(r()*W,r()*H);ctx.lineTo(r()*W,r()*H);ctx.stroke()}},
+    editorial:()=>{const step=Math.floor(12+r()*20);for(let x=0;x<W;x+=step)for(let y=0;y<H;y+=step){if(r()>0.6){ctx.fillStyle=p()+'dd';ctx.fillRect(x+1,y+1,step-2,step-2)}}},
+    dark:()=>{ctx.fillStyle='#0a0a0a';ctx.fillRect(0,0,W,H);for(let i=0;i<5;i++){const g=ctx.createRadialGradient(r()*W,r()*H,1,r()*W,r()*H,30+r()*60);g.addColorStop(0,p()+'99');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}for(let i=0;i<200;i++){ctx.fillStyle=`rgba(255,255,255,${r()*0.3})`;ctx.fillRect(r()*W,r()*H,1,1)}},
+    cyberpunk:()=>{ctx.fillStyle='#050510';ctx.fillRect(0,0,W,H);ctx.strokeStyle='rgba(0,255,255,0.15)';ctx.lineWidth=0.5;for(let x=0;x<W;x+=12){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=12){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}for(let i=0;i<4;i++){const g=ctx.createRadialGradient(r()*W,r()*H,1,r()*W,r()*H,40+r()*60);g.addColorStop(0,p()+'bb');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}},
+    '3d':()=>{const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#e8e8e8');g.addColorStop(0.3,'#fff');g.addColorStop(0.6,'#aaa');g.addColorStop(1,'#555');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);for(let i=0;i<3;i++){ctx.strokeStyle=`rgba(255,255,255,${0.3+r()*0.4})`;ctx.lineWidth=2+r()*4;ctx.beginPath();ctx.ellipse(W/2,H/2,30+r()*60,20+r()*40,r()*Math.PI,0,Math.PI*2);ctx.stroke()}},
+    retro:()=>{const step=8;for(let x=0;x<W;x+=step)for(let y=0;y<H;y+=step){const size=r()*step*0.7;ctx.fillStyle=p()+'cc';ctx.beginPath();ctx.arc(x+step/2,y+step/2,size/2,0,Math.PI*2);ctx.fill()}},
+    pop:()=>{for(let i=0;i<8;i++){ctx.fillStyle=p();ctx.fillRect(r()*W,r()*H,20+r()*60,20+r()*60)}for(let i=0;i<50;i++){ctx.fillStyle=p()+'cc';const s=3+r()*8;ctx.beginPath();ctx.arc(r()*W,r()*H,s,0,Math.PI*2);ctx.fill()}},
+    fashion:()=>{ctx.fillStyle=pal[pal.length-1];ctx.fillRect(0,0,W,H);for(let i=0;i<3;i++){ctx.strokeStyle=pal[i%pal.length]+'aa';ctx.lineWidth=1+r()*2;ctx.beginPath();ctx.moveTo(0,r()*H);ctx.lineTo(W,r()*H);ctx.stroke()}const g=ctx.createRadialGradient(W*0.7,H*0.3,5,W*0.7,H*0.3,H*0.8);g.addColorStop(0,pal[0]+'66');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)},
+    blend:()=>{for(let i=0;i<4;i++){const g=ctx.createLinearGradient(r()*W,0,r()*W,H);g.addColorStop(0,p()+'77');g.addColorStop(1,p()+'00');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}}
+  };
+  (cat2style[cat]||cat2style.artsy)();
+  const v=ctx.createRadialGradient(W/2,H/2,H*0.2,W/2,H/2,H*0.8);
+  v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,0.4)');
+  ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+
+function loadPreview(wrap,code,cat){
+  if(IMG[code]){const img=new Image();img.onload=()=>{wrap.innerHTML='';img.style.cssText='width:100%;height:100%;object-fit:cover;display:block';wrap.appendChild(img)};img.onerror=()=>trySref(wrap,code,cat,0);img.src=IMG[code];return;}
+  trySref(wrap,code,cat,0);
+}
+function trySref(wrap,code,cat,i){if(i>=SDATES.length){showCv(wrap,code,cat);return;}const[ym,ext]=SDATES[i];const img=new Image();img.onload=()=>{wrap.innerHTML='';img.style.cssText='width:100%;height:100%;object-fit:cover;display:block';wrap.appendChild(img)};img.onerror=()=>trySref(wrap,code,cat,i+1);img.src=`${S}${ym}/sref-${code}-cover.${ext}`;}
+function showCv(wrap,code,cat){
+  const cv=document.createElement('canvas');
+  const h=wrap.classList.contains('ch')?68:108;
+  cv.width=280;cv.height=h;
+  drawCanvas(cv,code,cat);
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='rgba(0,0,0,0.45)';
+  ctx.fillRect(0,h-22,280,22);
+  ctx.font='11px monospace';
+  ctx.fillStyle='rgba(255,255,255,0.85)';
+  ctx.fillText('--sref '+code.substring(0,12)+(code.length>12?'…':''),6,h-7);
+  wrap.innerHTML='';wrap.appendChild(cv);
+}
+
+const CATS={all:'Все',cinematic:'🎬 Cinematic',surreal:'🌀 Surreal',artsy:'🎨 Artsy',illustration:'🖼 Illustration',editorial:'📰 Editorial',dark:'🖤 Dark',cyberpunk:'🤖 Cyberpunk','3d':'🟥 3D',retro:'📼 Retro',pop:'🎉 Pop',fashion:'✨ Fashion',blend:'🔀 Blend'};
+const CAT_ORDER=Object.keys(CATS);
+
+const CODES=[
+  {code:'3303214807',name:'Indie Film Grain',cat:'cinematic',sv:'4',desc:'Выцветшее кино, мягкая зернистость, глухие зелёные и коричневые тона',src:'@promptsref'},
+  {code:'929343584',name:'Retro Grungy Cinema',cat:'cinematic',sv:'6',desc:'Ретро-плёнка с грубым зерном и аналоговой цветокоррекцией',src:'D.Bates'},
+  {code:'3589196507',name:'Sunset Serene',cat:'cinematic',sv:'6',desc:'Тёплая закатная палитра и серенная иллюстративная атмосфера',src:'D.Bates'},
+  {code:'2603010393',name:'Warm Soft Glow',cat:'cinematic',sv:'4',desc:'Тёплые оттенки с мягким свечением и эфирным качеством света',src:'D.Bates'},
+  {code:'1881210431',name:'Cinematic Macro',cat:'cinematic',sv:'6',desc:'Крупный план с кинематографической глубиной',src:'sref-code.com'},
+  {code:'536069339',name:'Neon Backlit Portrait',cat:'cinematic',sv:'6',desc:'Неон-закатные градиенты, контровой свет — эстетика брендов',src:'@Morph_VGart'},
+  {code:'103',name:'Cinematic Nostalgia',cat:'cinematic',sv:'7',desc:'V7 native. Тёплое ностальгическое кино с периодной цветовой наукой',src:'@mjsrefcatalog'},
+  {code:'797204920',name:'Moody Monochrome Fog',cat:'cinematic',sv:'6',desc:'Мрачное монохромное повествование, тяжелая атмосфера, слои тумана',src:'@srefbites',isNew:true},
+  {code:'240455564',name:'Sgt Sref Style Mar25',cat:'cinematic',sv:'6',desc:'Новый стиль от @sergeantsref, март 2025',src:'@sergeantsref',isNew:true},
+  {code:'2890778386',name:'Sgt Sref Style May25',cat:'cinematic',sv:'6',desc:'Новый стиль от @sergeantsref, май 2025',src:'@sergeantsref',isNew:true},
+  {code:'2564150510',name:'Sgt Portrait Painterly',cat:'cinematic',sv:'6',desc:'Живописный портретный стиль, Art Nouveau влияние',src:'@sergeantsref',isNew:true},
+  {code:'4099921650',name:'Japanese Pink Cinema',cat:'cinematic',sv:'6',desc:'🔥 Хит: японский кинематографический розовый — иероглифы, women silhouettes, moody pink palettes. 4.2K лайков!',src:'@sergeantsref',isNew:true},
+  {code:'5877700996',name:'MJ Photography Surreal Film',cat:'cinematic',sv:'6',desc:'Photography + Film + Surrealistic — кинематографические кадры с сюрреальным освещением',src:'@mjsrefcode',isNew:true},
+  {code:'1786954160',name:'MJ Sci-fi Surreal Photo',cat:'cinematic',sv:'6',desc:'Sci-fi + Surrealistic + Photography — кинематографические sci-fi сцены, горы, пустыня',src:'@mjsrefcode',isNew:true},
+  {code:'2380670247',name:'Neon Noir',cat:'surreal',sv:'6',desc:'Неон-нуар с глубокими тенями и городским сюрреализмом',src:'Lummi'},
+  {code:'3887785008',name:'Twisted Realities',cat:'surreal',sv:'6',desc:'Искажённые сновидческие сцены со сдвигами перспективы',src:'Lummi'},
+  {code:'2997503115',name:'Dreamy Ethereal Pink',cat:'surreal',sv:'6',desc:'Мягкие мечтательные розовые тона с эфирной мягкостью',src:'D.Bates'},
+  {code:'2417366470',name:'Phantasmagoric',cat:'surreal',sv:'6',desc:'Максимальный сюрреализм с фантасмагорической интенсивностью',src:'Midlibrary'},
+  {code:'1614772204',name:'Vintage Surreal Fantasy',cat:'surreal',sv:'6',desc:'Ретро-тонированный сюрреализм в фэнтезийной мечтательности',src:'sref-code.com'},
+  {code:'1854156311',name:'Tactile Porcelain',cat:'surreal',sv:'6',desc:'Гладкий сюрреализм с керамической тактильностью',src:'sref-code.com'},
+  {code:'1105252417',name:'Ethereal Flowing Light',cat:'surreal',sv:'6',desc:'Абстрактные текущие световые линии — духовный визуальный опыт',src:'sref-code.com'},
+  {code:'1197237326',name:'Pastel Surrealism',cat:'surreal',sv:'6',desc:'Мягкая пастельная палитра с сюрреальной логикой',src:'sref-code.com'},
+  {code:'2829995587',name:'Water Refraction Dream',cat:'surreal',sv:'6',desc:'Объект под водой, радужное преломление, мечтательный soft focus',src:'@midjourney_sref'},
+  {code:'1755044697',name:'Surreal Pop Maximalism',cat:'surreal',sv:'6',desc:'Максималистская поп-арт энергия в сюрреальном измерении',src:'sref-code.com'},
+  {code:'551031036',name:'Super Bizarre Style',cat:'surreal',sv:'4',desc:'Сюр-коллаж с жирным пером и яркими пятнами',src:'@NftEcat',isNew:true},
+  {code:'32182022',name:'Sgt Surreal Occult',cat:'surreal',sv:'6',desc:'Красно-оранжевый оккультный сюрреализм — глаза, UFO, пирамиды',src:'@sergeantsref',isNew:true},
+  {code:'3221238778',name:'Sgt Vivid Fantasy',cat:'surreal',sv:'6',desc:'Яркий фэнтези-стиль от @sergeantsref — дракон, единорог',src:'@sergeantsref',isNew:true},
+  {code:'1193530331',name:'Sgt Pink Green Dream',cat:'surreal',sv:'6',desc:'Мечтательный розово-зелёный ландшафт — силуэты, домики, мягкий blur',src:'@sergeantsref',isNew:true},
+  {code:'2439700222',name:'Sgt Warm Wave Abstract',cat:'surreal',sv:'6',desc:'Тёплые абстрактные волны — домики, деревья, оранжевый/синий градиент',src:'@sergeantsref',isNew:true},
+  {code:'3166159020 890389061',name:'Gnrly Eye-Food Psychedelic',cat:'surreal',sv:'6',desc:'Психоделический eye+food — бургер с глазом, кот-бог, pyramid',src:'@gnrlyxyz',isNew:true},
+  {code:'3802938299 1356790154',name:'Gnrly Mushroom Skull',cat:'surreal',sv:'6',desc:'Психоделика с грибами, черепами, лягушками — ретро-ноктюрн neon',src:'@gnrlyxyz',isNew:true},
+  {code:'567143263 293280278 3776024632',name:'Gnrly Pizza Eye Triple',cat:'surreal',sv:'6',desc:'🔥 Вирусный triple blend — пицца с глазом, tiger skull. 798 лайков!',src:'@gnrlyxyz',isNew:true},
+  {code:'2647303006 3479924242',name:'Gnrly Rainbow Skull Blend',cat:'surreal',sv:'6',desc:'Rainbow skull psychedelic blend — скелет серфер, медуза-goddess',src:'@gnrlyxyz',isNew:true},
+  {code:'661350097 2582074424',name:'Gnrly Gorilla Sunflower',cat:'surreal',sv:'6',desc:'Психоделический blend — медитирующая горилла, подсолнух с глазом',src:'@gnrlyxyz',isNew:true},
+  {code:'798619805',name:'MJ Gradient Surreal Orange',cat:'surreal',sv:'6',desc:'Gradient + Minimalism + Surrealistic + Orange/Red — soft gradient фигуры',src:'@mjsrefcode',isNew:true},
+  {code:'4270736322',name:'Pink Psychedelia',cat:'artsy',sv:'6',desc:'Яркий психоделический розово-фиолетовый с максималистской энергией',src:'Lummi'},
+  {code:'2713582720',name:'Flame & Fabric',cat:'artsy',sv:'6',desc:'Огненные текстильные композиции с органическими формами',src:'Lummi'},
+  {code:'3740460837',name:'Moody Grain',cat:'artsy',sv:'6',desc:'Высокое зерно плёнки, угрюмая десатурированная палитра',src:'Lummi'},
+  {code:'57040263',name:'Watercolor Splash',cat:'artsy',sv:'6',desc:'Свободная выразительная акварель с текучими переходами',src:'Lummi'},
+  {code:'2183956950',name:'High-Sat Colour Clash',cat:'artsy',sv:'6',desc:'Яркое столкновение цветов с максимальной насыщенностью',src:'D.Bates'},
+  {code:'3203919373',name:'Rainbow Line Rendering',cat:'artsy',sv:'6',desc:'Разноцветная линейная графика с радужными контурами',src:'D.Bates'},
+  {code:'2862019037',name:'Pink-Purple Line Art',cat:'artsy',sv:'4',desc:'Нежная розово-фиолетовая линейная графика',src:'D.Bates'},
+  {code:'3807535058',name:'Hot Pink Etching',cat:'artsy',sv:'6',desc:'Интенсивный ярко-розовый стиль гравюры',src:'sref-code.com'},
+  {code:'547856585',name:'Noise Texture Illo',cat:'artsy',sv:'6',desc:'Зернистая иллюстрация с шумовой текстурой трафаретной печати',src:'sref-code.com'},
+  {code:'4227148021',name:'Kinetic Red-Blue Sketch',cat:'artsy',sv:'6',desc:'Динамичные наброски в красно-синих тонах',src:'sref-code.com'},
+  {code:'2169592981',name:'Fluorescent Violet',cat:'artsy',sv:'6',desc:'Неоновые фиолетовые контуры на тёмном фоне',src:'sref-code.com'},
+  {code:'7326104',name:'Abstract Base',cat:'artsy',sv:'6',desc:'Широкая абстрактная эстетика — универсальная база',src:'Midlibrary'},
+  {code:'3938952012',name:'Psychedelic Pop Art',cat:'artsy',sv:'6',desc:'Полноценный психоделический поп-арт с кислотными цветами',src:'sref-code.com'},
+  {code:'428093428',name:'Shared Style',cat:'artsy',sv:'6',desc:'Публично сохранённый стиль от @alban_gz',src:'@alban_gz',isNew:true},
+  {code:'3218967172',name:'VVSVS Vibe',cat:'artsy',sv:'6',desc:'Выразительный графический артовый стиль',src:'@alban_gz',isNew:true},
+  {code:'817452468',name:'Neon Red-Cyan Dual-Tone',cat:'artsy',sv:'6',desc:'Мягкий двухтоновый рендеринг с неоновым красным и циановым',src:'@srefbites',isNew:true},
+  {code:'3935292680',name:'Kiddo Fridge Art',cat:'artsy',sv:'6',desc:'Детский рисунок на холодильнике — каракули маслом, наивный примитивизм',src:'@gnrlyxyz',isNew:true},
+  {code:'3622088017',name:'Psychedelic Colorful Vibes',cat:'artsy',sv:'4',desc:'Психоделические красочные вибрации — яркий макс-цвет',src:'@gnrlyxyz',isNew:true},
+  {code:'280220109',name:'LSD Psychedelic Art',cat:'artsy',sv:'6',desc:'Вибрантная психоделическая иллюстрация — всевидящее oko, скелеты, дракон',src:'@gnrlyxyz',isNew:true},
+  {code:'2379734054',name:'Sgt Vivid Render',cat:'artsy',sv:'6',desc:'Яркий цифровой рендеринг от @sergeantsref',src:'@sergeantsref',isNew:true},
+  {code:'583267764',name:'Sgt Abstract Sport Paint',cat:'artsy',sv:'6',desc:'Яркая абстрактная живопись спортивной тематики — Nike, цветовые потоки',src:'@sergeantsref',isNew:true},
+  {code:'2140787073',name:'Oil Painting Macro',cat:'artsy',sv:'6',desc:'Экспрессивная масляная живопись — macro крупный план, фактурные мазки',src:'@alban_gz',isNew:true},
+  {code:'2546905976',name:'MJ Abstract Christmas',cat:'artsy',sv:'6',desc:'Abstract + Illustration + Christmas — абстрактная праздничная иллюстрация',src:'@mjsrefcode',isNew:true},
+  {code:'534505',name:"Earth's Essence",cat:'illustration',sv:'6',desc:'Органические землистые тона с природной иллюстрацией',src:'Lummi'},
+  {code:'1857672673',name:'Twilight Tales',cat:'illustration',sv:'6',desc:'Книжная иллюстрация с закатными цветами и нарративным теплом',src:'Lummi'},
+  {code:'2543406069',name:'Magazine Illos',cat:'illustration',sv:'6',desc:'Редакционная иллюстрация с жирными формами',src:'Lummi'},
+  {code:'471699972',name:'Vintage Oriental',cat:'illustration',sv:'6',desc:'Винтажная восточная иллюстрация с тонкой линией',src:'D.Bates'},
+  {code:'293126613',name:'Lino Block Floral',cat:'illustration',sv:'6',desc:'Жирные цветочные узоры в стиле линогравюры',src:'D.Bates'},
+  {code:'375869356',name:'Low-Angle Comic',cat:'illustration',sv:'6',desc:'Динамичный комикс с героическим ракурсом снизу',src:'D.Bates'},
+  {code:'3943333032',name:'Dreamlike Pastel',cat:'illustration',sv:'6',desc:'Мягкие мечтательные пастели с нью-эйдж чувственностью',src:'D.Bates'},
+  {code:'3128869502',name:'Blue-Orange Clash',cat:'illustration',sv:'6',desc:'Яркая сине-оранжевая иллюстрация с пробивным контрастом',src:'D.Bates'},
+  {code:'2404472923',name:'Fresh Warm Tones',cat:'illustration',sv:'6',desc:'Свежая теплотонная иллюстрация с приятной палитрой',src:'D.Bates'},
+  {code:'2458935905',name:'Character Wizard',cat:'illustration',sv:'6',desc:'Высокий рейтинг для портретов персонажей — Caricatures style',src:'@michaelrabone'},
+  {code:'4051825409',name:'Ukiyo-e Woodblock',cat:'illustration',sv:'6',desc:'Японская гравюра укиё-э периода Эдо',src:'@midjourney_sref'},
+  {code:'3486792880',name:'East Asian Aesthetic',cat:'illustration',sv:'6',desc:'Высокорейтинговый стиль восточноазиатского искусства',src:'@SrefCodeAi'},
+  {code:'2790316018',name:'Indigo Line Illo',cat:'illustration',sv:'6',desc:'Спокойная индиго-фиолетовая линейная иллюстрация',src:'sref-code.com'},
+  {code:'972608638',name:'Pastel Stipple',cat:'illustration',sv:'6',desc:'Мечтательная пастельная пунктирная эстетика',src:'sref-code.com'},
+  {code:'2174393382',name:'Red-Blue Fantasy',cat:'illustration',sv:'6',desc:'Светящаяся красно-синяя фэнтезийная иллюстрация',src:'sref-code.com'},
+  {code:'3550719318',name:'Organic Line Art',cat:'illustration',sv:'6',desc:'Натуральная текучая органическая линейная графика',src:'sref-code.com'},
+  {code:'3528972627',name:'Charcoal Hand-drawn',cat:'illustration',sv:'6',desc:'Угольная эстетика с теплотой рисунка от руки',src:'@BanklessHQ'},
+  {code:'353696507',name:'Romantic Realism Moonlit',cat:'illustration',sv:'6',desc:'Романтический реализм с лунными сценами, живопись маслом',src:'@srefbites',isNew:true},
+  {code:'2460783238',name:'Whimsical Flat Character',cat:'illustration',sv:'6',desc:'Вихревые яркие персонажи, упрощённые формы',src:'@alban_gz',isNew:true},
+  {code:'4009266840',name:'Fantasy Painterly Landscape',cat:'illustration',sv:'6',desc:'Фэнтезийный живописный стиль — LOTR-поля, зелёные луга',src:'@sergeantsref',isNew:true},
+  {code:'2483861691',name:'Whimsical High-Contrast',cat:'illustration',sv:'6',desc:'Вихревые персонажи, высококонтрастные цветные палитры',src:'@lloydcreates',isNew:true},
+  {code:'2774751399',name:'Flat Editorial Vector',cat:'illustration',sv:'6',desc:'Чистая плоская векторная иллюстрация — earthy greens, домашние сцены',src:'@Midlibrary_io',isNew:true},
+  {code:'3543270584',name:'Sketchy Expressive Characters',cat:'illustration',sv:'6',desc:'Смелые скетчи — выразительные персонажи, яркие плоские цвета',src:'@michaelrabone',isNew:true},
+  {code:'658225328',name:'Delft Blue Engraving',cat:'illustration',sv:'6',desc:'Дельфтский синий — гравюрный/офортный стиль',src:'@sergeantsref',isNew:true},
+  {code:'1248453336',name:'Oriental Characters',cat:'illustration',sv:'6',desc:'Восточный стиль для персонажей — V7 топ от @michaelrabone',src:'@michaelrabone',isNew:true},
+  {code:'2208675465',name:'Soft Toys Style',cat:'illustration',sv:'6',desc:'Мягкие игрушки — нежный уютный иллюстративный стиль для персонажей в V7',src:'@michaelrabone',isNew:true},
+  {code:'3698811963',name:'Clean Modern Illustration',cat:'illustration',sv:'6',desc:'Чистая современная иллюстрация с мягкими формами и тёплыми тонами',src:'@srefbites',isNew:true},
+  {code:'1053820644',name:'Vibrant Retro Illustration',cat:'illustration',sv:'4',desc:'Яркая ретро-иллюстрация — живые цвета, flat-шрифты',src:'@gnrlyxyz',isNew:true},
+  {code:'3137059270',name:"Textured Children's Book",cat:'illustration',sv:'4',desc:'Детская книжная иллюстрация с текстурой — насыщенные цвета, лес',src:'@gnrlyxyz',isNew:true},
+  {code:'3085617685',name:'Retro Comic Illustrations',cat:'illustration',sv:'4',desc:'Ретро-комикс иллюстрации — жирные контуры, ограниченная палитра',src:'@gnrlyxyz',isNew:true},
+  {code:'1298955895',name:'Vibrant Minimal Illustrations',cat:'illustration',sv:'4',desc:'Яркие минималистские иллюстрации — смелые цвета, простые фигуры',src:'@gnrlyxyz',isNew:true},
+  {code:'3908994546',name:'Anime Illustration',cat:'illustration',sv:'6',desc:'Аниме иллюстрация от @mjsrefcode',src:'@mjsrefcode',isNew:true},
+  {code:'354248381',name:'Vibrant Illustration',cat:'illustration',sv:'6',desc:'Яркая иллюстрация от @gnrlyxyz — скелет на мотоцикле, Nike',src:'@gnrlyxyz',isNew:true},
+  {code:'2807537748',name:'Americana Icons',cat:'illustration',sv:'6',desc:'Americana-inspired иконки — флаг США, бейсбол',src:'@gnrlyxyz',isNew:true},
+  {code:'710942820',name:'Football Retro Illo',cat:'illustration',sv:'6',desc:'Американский футбол — ретро-иллюстрация, красный/чёрный',src:'@gnrlyxyz',isNew:true},
+  {code:'614112466',name:'Bold Flat Gnrly',cat:'illustration',sv:'6',desc:'Смелая плоская иллюстрация в фирменном стиле gnrly.xyz',src:'@gnrlyxyz',isNew:true},
+  {code:'2064329624',name:'Gnrly Style Vol2',cat:'illustration',sv:'6',desc:'Иллюстрационный стиль gnrly.xyz — объём 2',src:'@gnrlyxyz',isNew:true},
+  {code:'1110536585',name:'Bold Graphic Gnrly',cat:'illustration',sv:'6',desc:'Графичный иллюстрационный стиль gnrly',src:'@gnrlyxyz',isNew:true},
+  {code:'3357202217',name:'Expressive Gnrly Line',cat:'illustration',sv:'6',desc:'Экспрессивный линейный стиль gnrly — динамика, движение',src:'@gnrlyxyz',isNew:true},
+  {code:'365512982',name:'Gnrly Character Art',cat:'illustration',sv:'6',desc:'Персонажный арт от gnrly.xyz',src:'@gnrlyxyz',isNew:true},
+  {code:'505192677',name:'Vibrant Icons & Logos',cat:'illustration',sv:'6',desc:'Яркие иконки и логотипы — смелые формы, flat design',src:'@gnrlyxyz',isNew:true},
+  {code:'1308058690',name:'Colorful Flat Design',cat:'illustration',sv:'6',desc:'Очень красочная плоская иллюстрация',src:'@Anima_Labs',isNew:true},
+  {code:'1632713428',name:'Bold Storybook Shapes',cat:'illustration',sv:'6',desc:'Смелые формы, жирные контуры — стиль книжной иллюстрации',src:'@lloydcreates',isNew:true},
+  {code:'4132534447',name:'Bold Vector Kids Book',cat:'illustration',sv:'6',desc:'Bold Vector Shapes Kids Book Art — животные, тролли, лисы',src:'@michaelrabone',isNew:true},
+  {code:'987642324',name:'2D Pastel Modern',cat:'illustration',sv:'6',desc:'2D пастельный стиль для современных брендов — мягкие тона',src:'@ghori_ammar',isNew:true},
+  {code:'1030387099',name:'Flat Blue Pink Graphic',cat:'illustration',sv:'6',desc:'Яркий графический стиль — flat blues, clean whites, sharp pink accents',src:'@tisch_eins',isNew:true},
+  {code:'1760926510',name:'Minimalist Children Bold-Line',cat:'illustration',sv:'6',desc:'Минималистская детская иллюстрация, bold-line cartoon',src:'@Artedeingenio',isNew:true},
+  {code:'358265320',name:'Handcrafted Children Book',cat:'illustration',sv:'6',desc:'Handcrafted childlike drawing — flat colors, naïve modern aesthetic',src:'@sergeantsref',isNew:true},
+  {code:'2834096042',name:'Sgt Bold Illo',cat:'illustration',sv:'6',desc:'Иллюстрация от @sergeantsref — яркий solo стиль',src:'@sergeantsref',isNew:true},
+  {code:'3815613880',name:'Sgt Purple Waves',cat:'illustration',sv:'6',desc:'Фиолетово-синие волны, женские силуэты',src:'@sergeantsref',isNew:true},
+  {code:'3312875328',name:'Sgt Bold Graphic',cat:'illustration',sv:'6',desc:'Яркая графическая иллюстрация от @sergeantsref',src:'@sergeantsref',isNew:true},
+  {code:'1555692806',name:'Sgt Warm Illo',cat:'illustration',sv:'6',desc:'Тёплая иллюстрация от @sergeantsref — мягкие формы',src:'@sergeantsref',isNew:true},
+  {code:'3219655125',name:'Sgt Children Storybook',cat:'illustration',sv:'6',desc:'Детская книжная иллюстрация — мальчик, лев, олень, хижина. 27K views',src:'@sergeantsref',isNew:true},
+  {code:'2640953813',name:'Niji Flat Children Book',cat:'illustration',sv:'6',desc:'Niji/MJ стиль для детских книг — flat colors, bold outlines',src:'@Artedeingenio',isNew:true},
+  {code:'2639282179',name:'Flat Vector Gnrly',cat:'illustration',sv:'6',desc:'Flat vector style illustrations от @gnrlyxyz',src:'@gnrlyxyz',isNew:true},
+  {code:'2620125341',name:'Sgt Basketball Cartoon',cat:'illustration',sv:'6',desc:'Мультяшные персонажи баскетболистов — flat bold style',src:'@sergeantsref',isNew:true},
+  {code:'1686627139',name:'Sgt Anime Fashion Girl',cat:'illustration',sv:'6',desc:'Аниме-стиль для модных персонажей — девушки, пастельные розовые тона',src:'@sergeantsref',isNew:true},
+  {code:'2004276343',name:'Sgt Ghibli Doodle Icons',cat:'illustration',sv:'6',desc:'Милые Ghibli-style иконки — персонажи, домики, горы, собачки',src:'@sergeantsref',isNew:true},
+  {code:'2897418569',name:'Sgt Flat Bold Animals',cat:'illustration',sv:'6',desc:'Flat bold иллюстрации животных — леопард, тропики',src:'@sergeantsref',isNew:true},
+  {code:'1037530057',name:'Sgt LOTR Hobbit Style',cat:'illustration',sv:'6',desc:'LOTR/Hobbit fantasy painterly — хоббит, волшебник. 596 лайков',src:'@sergeantsref',isNew:true},
+  {code:'2784752697',name:'Sgt Manga Comic Portrait',cat:'illustration',sv:'6',desc:'Manga/comic portrait — девушки в солнечных очках, anime влияние',src:'@sergeantsref',isNew:true},
+  {code:'1121665465',name:'Sgt Medieval Illuminated',cat:'illustration',sv:'6',desc:'Средневековая книжная миниатюра — персонаж с посохом, орнаменты. 193 лайка',src:'@sergeantsref',isNew:true},
+  {code:'409338189',name:'Sgt Pink Flat Safari',cat:'illustration',sv:'6',desc:'Плоские розовые сафари иллюстрации — жираф, слон, тропики',src:'@sergeantsref',isNew:true},
+  {code:'1021494418',name:'Bold Yellow-Black Cartoon',cat:'illustration',sv:'6',desc:'Жирные контуры, желто-чёрная палитра — cartoon самураи, слоны',src:'@srefbites',isNew:true},
+  {code:'4084282919',name:'Sketch Watercolor Warm',cat:'illustration',sv:'6',desc:'Loose sketch + акварель — кофе, гитарист, девушка в шляпе',src:'@srefbites',isNew:true},
+  {code:'4156795104',name:'Wide-Angle Watercolor Manga',cat:'illustration',sv:'6',desc:'Wide-Angle Perspective + Watercolor Manga. Топ #1 PromptSref.com — --niji 7',src:'@promptsref',isNew:true},
+  {code:'2027984915',name:'Vintage Storybook Illo',cat:'illustration',sv:'6',desc:'Ностальгическая иллюстрация книги — тёплые жёлтые, expressive ink lines',src:'@promptsref',isNew:true},
+  {code:'4048435688',name:'MJ Pop Anime Oil Paint',cat:'illustration',sv:'6',desc:'Illustration + Pop + Anime + Oil painting — яркая аниме иллюстрация',src:'@mjsrefcode',isNew:true},
+  {code:'5664',name:'MJ Children Book Vintage Blue',cat:'illustration',sv:'7',desc:"Children's Book + Vintage — синяя пунктирная иллюстрация. V7 native",src:'@mjsrefcode',isNew:true},
+  {code:'2077236407',name:'MJ Ink Water Golden',cat:'illustration',sv:'6',desc:'Ink and water + Illustration + Golden — золотая чернильная иллюстрация',src:'@mjsrefcode',isNew:true},
+  {code:'5704003364',name:'MJ Ink Water Children',cat:'illustration',sv:'6',desc:"Ink and water + Children's Book + Cute — мягкая детская иллюстрация",src:'@mjsrefcode',isNew:true},
+  {code:'5820891330',name:'MJ Children Book Cute',cat:'illustration',sv:'6',desc:"Illustration + Children's Book + Cute — милая детская иллюстрация",src:'@mjsrefcode',isNew:true},
+  {code:'1164423244',name:'MJ Line Art Illustration',cat:'illustration',sv:'6',desc:'Line Art + Illustration — чистая линейная иллюстрация',src:'@mjsrefcode',isNew:true},
+  {code:'3844540562',name:'MJ Eastern Golden',cat:'illustration',sv:'6',desc:'Illustration + Eastern Aesthetics + Golden — золотая восточная эстетика',src:'@mjsrefcode',isNew:true},
+  {code:'2019695462',name:'MJ Oil Painting Cute',cat:'illustration',sv:'6',desc:'Oil painting + Cute — милая масляная живопись, утята, кролики',src:'@mjsrefcode',isNew:true},
+  {code:'577817196',name:'Powderism',cat:'editorial',sv:'6',desc:'Мягкие пудровые текстуры с редакционной сдержанностью',src:'Lummi'},
+  {code:'2467763297',name:'B&W Fine Texture',cat:'editorial',sv:'4',desc:'Минималистичный чёрно-белый стиль с монохромной детализацией',src:'D.Bates'},
+  {code:'232487201',name:'Tactile Minimalist',cat:'editorial',sv:'6',desc:'Чистое тактильное минималистское искусство',src:'sref-code.com'},
+  {code:'1434081452',name:'Ochre Modernism',cat:'editorial',sv:'6',desc:'Минималистичный охровый модернизм с архитектурной точностью',src:'sref-code.com'},
+  {code:'449771925',name:'Bold Duotone Linework',cat:'editorial',sv:'6',desc:'Уверенная двутоновая печатная эстетика',src:'sref-code.com'},
+  {code:'4203277925',name:'Bitmap Icons',cat:'editorial',sv:'6',desc:'Фотографический стиль растровых иконок и логотипов',src:'@michaelrabone'},
+  {code:'3982351386',name:'Blueprint Technical',cat:'editorial',sv:'6',desc:'Блюпринт/чертёж стиль — идеален для технических иллюстраций',src:'@egeberkina',isNew:true},
+  {code:'745276785',name:'Blueprint Technical Drawings',cat:'editorial',sv:'6',desc:'Технические чертежи и схемы — кроссовки, анатомия, blueprint стиль',src:'@sergeantsref',isNew:true},
+  {code:'886813203',name:'Sgt Anatomical Portraits',cat:'editorial',sv:'6',desc:'Портреты с анатомическими схемами — ч/б гравюра + геометрия лица',src:'@sergeantsref',isNew:true},
+  {code:'4091488202',name:'Sgt Botanical Engraving',cat:'editorial',sv:'6',desc:'Ботаническая гравюра — фрукты и травы, vintage scientific. 435 лайков',src:'@sergeantsref',isNew:true},
+  {code:'3547226477',name:'Sgt BW Editorial Collage',cat:'editorial',sv:'6',desc:'Ч/б редакционный коллаж — портреты, типографика, газетный стиль',src:'@sergeantsref',isNew:true},
+  {code:'2758364261',name:'Dark Eerie Grotesque',cat:'dark',sv:'4',desc:'Тревожная тёмная атмосфера с гротескными образами',src:'D.Bates'},
+  {code:'127617642',name:'Gritty Noir Collage',cat:'dark',sv:'6',desc:'Жёсткий нуар-коллаж — рваные текстуры, глубокие тени',src:'sref-code.com'},
+  {code:'2244083233',name:'Graphic Noir',cat:'dark',sv:'6',desc:'Высококонтрастная ч/б комикс-эстетика с яркими цветными акцентами',src:'@mjsrefcatalog'},
+  {code:'1434090307',name:'Bold High-Contrast Sci-fi',cat:'dark',sv:'6',desc:'Смелая высококонтрастная sci-fi эстетика',src:'@srefbites',isNew:true},
+  {code:'2332257998',name:'Batman Red Poster',cat:'dark',sv:'6',desc:'Постерный стиль — Batman на красном фоне, кино-минимализм',src:'@alban_gz',isNew:true},
+  {code:'1736964016',name:'Sgt Topographic Portrait',cat:'dark',sv:'6',desc:'Топографический контурный портрет — зелёный монохром, Nike',src:'@sergeantsref',isNew:true},
+  {code:'449884454',name:'MJ Poster Pop Surreal Black',cat:'dark',sv:'6',desc:'Poster + Pop + Minimalism + Surrealistic + Black — чёрный минималистский постер',src:'@mjsrefcode',isNew:true},
+  {code:'32944651',name:'MJ Anime Purple Dark',cat:'dark',sv:'6',desc:'Illustration + Anime + Purple + Black — тёмная аниме иллюстрация',src:'@mjsrefcode',isNew:true},
+  {code:'8006572439',name:'Cyberpunk Sci-fi Blue',cat:'cyberpunk',sv:'6',desc:'Сюрреалистический киберпанк с кино-эстетикой и глубокой синей палитрой',src:'@mjsrefcode'},
+  {code:'4035793590',name:'Neon Cyberpunk',cat:'cyberpunk',sv:'6',desc:'Яркий неон-киберпанк с высокой электрической энергией',src:'D.Bates'},
+  {code:'4284698521',name:'Neon Paint-Splash Street',cat:'cyberpunk',sv:'6',desc:'Неоновые брызги краски — уличный арт с граффити-энергией',src:'sref-code.com'},
+  {code:'193257537',name:'Psychedelic Neon',cat:'cyberpunk',sv:'6',desc:'Психоделический красно-зелёный неон',src:'sref-code.com'},
+  {code:'48183020',name:'Gnrly Neon Skull Pyramid',cat:'cyberpunk',sv:'6',desc:'Неоновый синий skull + all-seeing pyramid, DeLorean. 215 лайков',src:'@gnrlyxyz',isNew:true},
+  {code:'2679923727',name:'Neon Portrait Glow',cat:'cyberpunk',sv:'6',desc:'High-contrast портреты с неоновой подсветкой — vibrant color streaks',src:'@srefbites',isNew:true},
+  {code:'6589272480',name:'High-Tension Cyber-Pop',cat:'cyberpunk',sv:'6',desc:'High-Tension Cyber-Pop — кинематографическое напряжение, электрические цвета',src:'@promptsref',isNew:true},
+  {code:'3746510673',name:'MJ Cyberpunk Neon',cat:'cyberpunk',sv:'6',desc:'Cyberpunk + Sci-fi + Neon — неоновый киберпанк, sci-fi эстетика',src:'@mjsrefcode',isNew:true},
+  {code:'1131371083',name:'3D Neon Surreal',cat:'3d',sv:'6',desc:'3D рендер сюрреалистических сцен с неоновыми источниками света',src:'@mjsrefcode'},
+  {code:'3584062215',name:'Liquid Chrome',cat:'3d',sv:'6',desc:'Жидкий серебряный хром — гиперотражающие металлические поверхности',src:'sref-code.com'},
+  {code:'5319741536',name:'Wool Felt Texture 3D',cat:'3d',sv:'6',desc:'Style Creator: от реалистичного фото до макро шерстяной текстуры',src:'@alban_gz',isNew:true},
+  {code:'4466243369',name:'3D Ghost Soft',cat:'3d',sv:'6',desc:'Style Creator: 3D призрак на фиолетовом фоне, мягкое освещение',src:'@alban_gz',isNew:true},
+  {code:'3216449703',name:'Liquid Glass 3D Niji',cat:'3d',sv:'6',desc:'Жидко-стеклянные 3D эмблемы в Niji v7 — прозрачные материалы',src:'@lloydcreates',isNew:true},
+  {code:'576015924',name:'Brushed Chrome Neon',cat:'3d',sv:'6',desc:'Щёточный хром + неон — 3D иконки, глянец, металлик, gaming эстетика',src:'@gnrlyxyz',isNew:true},
+  {code:'1671577190',name:'3D Renders Gnrly',cat:'3d',sv:'6',desc:'3D рендеры от @gnrlyxyz — стилизованные объёмные объекты',src:'@gnrlyxyz',isNew:true},
+  {code:'1490732816',name:'Sgt Clay Chess Pieces',cat:'3d',sv:'6',desc:'Глиняные шахматные фигуры — яркие цвета, 3D clay render. 102 лайка',src:'@sergeantsref',isNew:true},
+  {code:'1514321292',name:'Sgt Bronze Sculptures',cat:'3d',sv:'6',desc:'Бронзово-медные скульптуры животных — птица, собака, кот',src:'@sergeantsref',isNew:true},
+  {code:'3853012713',name:'Gnrly Clay Cute World',cat:'3d',sv:'6',desc:'3D clay cute world — UFO, лягушка на грибе, gnome у костра',src:'@gnrlyxyz',isNew:true},
+  {code:'3797762624',name:'MJ 3D Gradient Pop',cat:'3d',sv:'6',desc:'3D + Gradient + Pop + Purple + Pink — cute 3D персонажи с градиентами',src:'@mjsrefcode',isNew:true},
+  {code:'2583858235',name:'MJ 3D Anime Fashion Green',cat:'3d',sv:'6',desc:'3D + Anime + Fashion + Green — стильный 3D аниме fashion рендер',src:'@mjsrefcode',isNew:true},
+  {code:'76399162',name:'MJ 3D Surreal Minimal',cat:'3d',sv:'6',desc:'3D + Surrealistic + Minimalism — минималистичный сюрреальный 3D рендер',src:'@mjsrefcode',isNew:true},
+  {code:'4126229700',name:'MJ 3D Children Cute',cat:'3d',sv:'6',desc:"3D + Children's book + Cute — 3D милые персонажи в стиле детских книг",src:'@mjsrefcode',isNew:true},
+  {code:'2645879446',name:'Retro Dreamy Bokeh',cat:'retro',sv:'6',desc:'Ретро мечтательное боке — тёплые мягкие фоны',src:'sref-code.com'},
+  {code:'1677889566',name:'Vintage Vector Decal',cat:'retro',sv:'6',desc:'Винтажный векторный стикер-арт и ретро коммерческая иллюстрация',src:'sref-code.com'},
+  {code:'2303553976',name:'Retro Minimalist Flat',cat:'retro',sv:'6',desc:'Ретро минималистская плоская иллюстрация середины века',src:'sref-code.com'},
+  {code:'766257218',name:'Cyan-Coral Retro-Pop',cat:'retro',sv:'6',desc:'Сине-коралловая ретро-поп иллюстрация 60-70х',src:'sref-code.com'},
+  {code:'2505166092',name:'Vintage Screen Print',cat:'retro',sv:'6',desc:'Винтажные шелкотрафаретные постеры в жёлто-зелёно-оранжевой гамме',src:'@michaelrabone'},
+  {code:'231',name:'Antique Photo',cat:'retro',sv:'7',desc:'V7 native. Сепия или ч/б фотография конца XIX века',src:'@mjsrefcatalog'},
+  {code:'3344379906',name:'Retro Risograph Blue Ink',cat:'retro',sv:'6',desc:'Ретро Risograph & Blue Ink — характерный графический стиль',src:'@promptsref',isNew:true},
+  {code:'2786162256',name:'Old Cartoon Style',cat:'retro',sv:'6',desc:'Старый мультипликационный стиль — ретро-анимационная эстетика',src:'@alban_gz',isNew:true},
+  {code:'4034808438',name:'Cartoon Vintage Sticker',cat:'retro',sv:'6',desc:'Мультяшный винтажный стикер-стиль — жирный контур, яркий flat',src:'@mjsrefcode',isNew:true},
+  {code:'1907670697',name:'Sgt Vintage Party Photo',cat:'retro',sv:'6',desc:'Винтажная вечеринка — аналоговая фотография 70х, тёплые тона',src:'@sergeantsref',isNew:true},
+  {code:'2003154966',name:'MJ Photography Vintage Film',cat:'retro',sv:'6',desc:'Photography + Vintage + Film — винтажная аналоговая фотография',src:'@mjsrefcode',isNew:true},
+  {code:'2971683675',name:'Candy Pop',cat:'pop',sv:'6',desc:'Игривая конфетно-цветная поп-эстетика — максимальное веселье',src:'sref-code.com'},
+  {code:'3603061057',name:'Folk Geometric Pop',cat:'pop',sv:'6',desc:'Народная геометрическая цветовая блокировка с теплотой ремесла',src:'sref-code.com'},
+  {code:'365693501',name:'Dreamy Pink-Blue',cat:'pop',sv:'6',desc:'Мечтательная розово-голубая поп-эстетика для Instagram',src:'sref-code.com'},
+  {code:'3121088580',name:'Indigo Textile',cat:'pop',sv:'6',desc:'Индиго текстильный стиль — насыщенные тканевые узоры',src:'sref-code.com'},
+  {code:'1263660854',name:'Risograph Pop Cut-out',cat:'pop',sv:'6',desc:'Risograph + Pop Art + Cut-out — топ по лайкам на PromptSref.com',src:'@promptsref',isNew:true},
+  {code:'4194187207',name:'Fun Vibrant 2D',cat:'pop',sv:'4',desc:'Яркие весёлые 2D иллюстрации — живые сцены, городской поп-арт',src:'@gnrlyxyz',isNew:true},
+  {code:'3909654467',name:'Sgt Graffiti Sneaker Pop',cat:'pop',sv:'6',desc:'Граффити-кроссовки на оранжевом фоне — pop art энергия',src:'@sergeantsref',isNew:true},
+  {code:'1299061047',name:'Neo-Retro Pop Art Fusion',cat:'pop',sv:'6',desc:'Japanese manga + ukiyo-e flatness + American comic energy + vintage poster',src:'@promptsref',isNew:true},
+  {code:'3200615252',name:'MJ Comic Book Vintage Red',cat:'pop',sv:'6',desc:'Illustration + Comic Book + Vintage + Pop + Red — ретро-комикс в красных тонах',src:'@mjsrefcode',isNew:true},
+  {code:'979725791',name:'Fashion Photography',cat:'fashion',sv:'6',desc:'Стиль высококлассной модной фотографии с острым гламуром',src:'@SrefCodeAi'},
+  {code:'389250340',name:'Grey-Green Dark Yellow',cat:'fashion',sv:'6',desc:'Приглушённо-серо-зелёный с акцентами тёмно-жёлтого',src:'D.Bates'},
+  {code:'3889935155',name:'Nike Brand Style',cat:'fashion',sv:'6',desc:'Nike product style — логотип Nike, брендовая графика. --sw 100 --stylize 300',src:'@michaelrabone',isNew:true},
+  {code:'3530132817',name:'Superheroes Style',cat:'fashion',sv:'6',desc:'Стиль супергероев — мощный character style для V7',src:'@michaelrabone',isNew:true},
+  {code:'853866018',name:'Nike Art Style',cat:'fashion',sv:'7',desc:'Nike-inspired brand style — logo, footwear, sportswear. V7',src:'@michaelrabone',isNew:true},
+  {code:'1782138068',name:'Sgt Fashion Editorial Grid',cat:'fashion',sv:'6',desc:'Редакционная мода — синий/оранжевый контраст, геометрический фон',src:'@sergeantsref',isNew:true},
+  {code:'2792845417',name:'Sgt Fashion Lifestyle',cat:'fashion',sv:'6',desc:'Fashion/lifestyle фотография — летний курорт, солнечные очки, пальмы',src:'@sergeantsref',isNew:true},
+  {code:'2699578329',name:'MJ Fashion Film Gradient',cat:'fashion',sv:'6',desc:'Photography + Film + Fashion + Gradient + Minimalism — кинематографическая модная фотография',src:'@mjsrefcode',isNew:true},
+  {code:'1896776309',name:'Stellar Output Sci-fi',cat:'blend',sv:'6',desc:'Полный блендинг: Галактика, sci-fi — от @lloydcreates',src:'@lloydcreates',isNew:true},
+  {code:'1675130202',name:'Dual Blend A',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: --sref 1675130202 109694857',src:'@sergeantsref',isNew:true},
+  {code:'2921061499',name:'Pastel Desert Blend',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: пастельные пустынные пейзажи',src:'@sergeantsref',isNew:true},
+  {code:'72544385',name:'Sgt Dance Blend',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: --sref 72544385 43130208 — пастельные танцующие фигуры',src:'@sergeantsref',isNew:true},
+  {code:'593150173',name:'Sgt Neon Blend',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: --sref 593150173 5660696873 — неоновые цвета',src:'@sergeantsref',isNew:true},
+  {code:'3845738024',name:'Sgt Green Blend',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: --sref 3845738024 3384207380 — зелёные природные сцены',src:'@sergeantsref',isNew:true},
+  {code:'2620778401',name:'Sgt Dark Blend',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: --sref 2620778401 1512508645 — тёмные тона',src:'@sergeantsref',isNew:true},
+  {code:'4097167747',name:'Sgt Warm Blend',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: --sref 4097167747 1077200849 — тёплые тона',src:'@sergeantsref',isNew:true},
+  {code:'524065184',name:'Sgt Pink Doodle Blend',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: розово-синие дудлы, sneakers',src:'@sergeantsref',isNew:true},
+  {code:'2529148576',name:'Gnrly Psychedelic Blend',cat:'blend',sv:'6',desc:'Блендинг @gnrlyxyz: --sref 2529148576::2 2863884108::1',src:'@gnrlyxyz',isNew:true},
+  {code:'2715704299',name:'Sgt Triple Blend',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: --sref 2715704299 2750111136 4055222462',src:'@sergeantsref',isNew:true},
+  {code:'4002550264',name:'Sgt Winter Blend',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: --sref 4002550264 2337995590 881432184',src:'@sergeantsref',isNew:true},
+  {code:'2435232490',name:'Sgt Jul Blend A',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: Jul 2025 — --sref 2435232490 37328401 4055222462',src:'@sergeantsref',isNew:true},
+  {code:'3501372399',name:'Sgt Manga Blend',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: --sref 3501372399 4135241451 — манга/аниме стиль',src:'@sergeantsref',isNew:true},
+  {code:'1466376590 1582640215',name:'Sgt Night City Blend',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: ночной город, световые столбы, cinematic bokeh',src:'@sergeantsref',isNew:true},
+  {code:'1072740200 507514369',name:'Sgt Skiers Watercolor Blend',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: лыжники на акварельных горах — пастельные потоки',src:'@sergeantsref',isNew:true},
+  {code:'68062949 1034543627',name:'Sgt Renaissance Eyes Blend',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: macro-портреты глаз в стиле Ренессанса. 382 лайка',src:'@sergeantsref',isNew:true},
+  {code:'1464981288 3124593678',name:'Sgt Macro Face Pop Blend',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: macro лица с очками и цепями, pop art пастель',src:'@sergeantsref',isNew:true},
+  {code:'995424473 2599482708',name:'Sgt Gestural Cafe Blend',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: гэстуральная иллюстрация кафе — Париж, тигр. 172 лайка',src:'@sergeantsref',isNew:true},
+  {code:'4000130544 1203581455',name:'Sgt Night Landscape Blend',cat:'blend',sv:'6',desc:'Блендинг @sergeantsref: ночной кинематографический пейзаж. 108 лайков',src:'@sergeantsref',isNew:true},
+  {code:'2156791482 1409046997',name:'Gnrly Grok Blend Vol1',cat:'blend',sv:'6',desc:'Midjourney+Grok blend от @gnrlyxyz — --sv 6 --exp 15 --sw 300 --s 500 --v 8',src:'@gnrlyxyz',isNew:true},
+  {code:'3272674855 1611226525 2138389938 307308201',name:'Lloyd Joy Blend',cat:'blend',sv:'6',desc:'«Joy» blend @lloydcreates — нежные cinematic сцены, --chaos 28 --exp 55',src:'@lloydcreates',isNew:true},
+  {code:'2258046050 2707338293 2670972851 3595699508 2270032173 1207204553 547045773 1028167481 1959315451 3242737913',name:'Lloyd Rapid Response Blend',cat:'blend',sv:'6',desc:'«Rapid Response» mega-blend @lloydcreates — 124 лайка. Cinematic portraits, --raw',src:'@lloydcreates',isNew:true},
+  {code:'2490504630 4105494526 276370296 1138082743 56125686 3891101109 2553298179',name:'Lloyd Suburbia Blend',cat:'blend',sv:'6',desc:'«Suburbia» blend — 137 лайков. Идеально для brand visuals, landing hero',src:'@lloydcreates',isNew:true},
+  {code:'3765455930 1620633913 223844887 2551438016',name:'Lloyd YOLO-Dex Blend',cat:'blend',sv:'6',desc:'«YOLO-Dex» blend @lloydcreates — most versatile blend for brand work',src:'@lloydcreates',isNew:true},
+  {code:'3334386099 307308201 2404801783 1108926828 2551438016 994738643 1786416573 838337657',name:'Lloyd Burnt Chrome Blend',cat:'blend',sv:'6',desc:'«Burnt Chrome» blend @lloydcreates — earth tones + chrome. 90 лайков',src:'@lloydcreates',isNew:true},
+];
+
+const seen=new Set();
+const UNIQUE_CODES=CODES.filter(c=>{if(seen.has(c.code))return false;seen.add(c.code);return true});
+
+let activeCat='all',viewMode='full',comboSlots=[],showNewOnly=false,activeSrc='all';
+const allSrcs=['all',...[...new Set(UNIQUE_CODES.map(c=>c.src))]];
+
+const tagsEl=document.getElementById('tags');
+CAT_ORDER.forEach(c=>{
+  const n=c==='all'?UNIQUE_CODES.length:UNIQUE_CODES.filter(x=>x.cat===c).length;
+  const t=document.createElement('span');
+  t.className='tag'+(c===activeCat?' active':'');
+  t.textContent=CATS[c]+' ('+n+')';
+  t.onclick=()=>{activeCat=c;document.querySelectorAll('.tag').forEach((el,i)=>el.classList.toggle('active',CAT_ORDER[i]===c));render()};
+  tagsEl.appendChild(t);
+});
+
+const srcsEl=document.getElementById('srcs');
+allSrcs.forEach(s=>{
+  const t=document.createElement('span');
+  t.className='sf'+(s===activeSrc?' active':'');
+  t.textContent=s;
+  t.onclick=()=>{activeSrc=s;document.querySelectorAll('.sf').forEach(el=>el.classList.toggle('active',el.textContent===s));render()};
+  srcsEl.appendChild(t);
+});
+
+function setView(v){viewMode=v;document.getElementById('vb-full').classList.toggle('active',v==='full');document.getElementById('vb-compact').classList.toggle('active',v==='compact');render()}
+function toggleNew(){showNewOnly=!showNewOnly;document.getElementById('vb-new').classList.toggle('active',showNewOnly);render()}
+
+function render(){
+  const q=document.getElementById('search').value.toLowerCase();
+  document.getElementById('tc').textContent=UNIQUE_CODES.length;
+  document.getElementById('newc').textContent=UNIQUE_CODES.filter(c=>c.isNew).length;
+  const fil=UNIQUE_CODES.filter(c=>{
+    if(activeCat!=='all'&&c.cat!==activeCat)return false;
+    if(activeSrc!=='all'&&c.src!==activeSrc)return false;
+    if(showNewOnly&&!c.isNew)return false;
+    if(q&&![c.name,c.desc,c.code,c.src,c.cat].some(f=>f.toLowerCase().includes(q)))return false;
+    return true;
+  });
+  document.getElementById('count').textContent=fil.length+' кодов';
+  const grid=document.getElementById('grid');
+  grid.className='grid'+(viewMode==='compact'?' compact':'');
+  if(!fil.length){grid.innerHTML='<div class="empty">Ничего не найдено</div>';return;}
+  const svLabel=c=>c.sv==='7'?'V7 native':c.sv==='4'?'sv4':('sv'+c.sv);
+  const extURL=c=>{
+    const fc=c.code.split(' ')[0];
+    if(c.src&&c.src.startsWith('@')){const handle=c.src.replace('@','');return `https://x.com/search?q=from%3A${handle}+%22${fc}%22+sref&f=live`;}
+    if(c.src==='Lummi')return 'https://www.lummi.ai/sref-codes';
+    if(c.src==='Midlibrary')return 'https://midlibrary.io/';
+    if(c.src==='D.Bates')return 'https://medium.com/kinomoto-mag/a-mother-lode-of-midjourney-sref-codes-0020bf29546d';
+    return `https://sref-code.com/portfolio/sref-${c.code.split(' ')[0]}/`;
+  };
+  const firstCode=c=>c.code.split(' ')[0];
+  const sv=c=>c.sv==='4'?' --sv 4':c.sv==='7'?' --sv 7':'';
+  const snippet=c=>c.cat==='blend'?'--sref '+c.code:'--sref '+c.code+sv(c);
+  grid.innerHTML=fil.map(c=>{
+    const fc=firstCode(c);
+    const sel=comboSlots.includes(fc);
+    return`<div class="card${sel?' selected':''}${c.isNew?' is-new':''}" onclick="addCombo('${fc}','${c.name.replace(/'/g,"\\'")}')">
+      <div class="prev${viewMode==='compact'?' ch':''}" id="pw-${fc}">
+        <a class="ext-link" href="${extURL(c)}" target="_blank" onclick="event.stopPropagation()">view source ↗</a>
+        <span class="sv-pill">${svLabel(c)}</span>
+        <span class="src-pill">${c.src}</span>
+      </div>
+      <div class="card-body">
+        <div class="card-top">
+          <div class="card-name">${sel?'✓ ':''}${c.name}</div>
+          <span class="badge b-${c.cat}">${CATS[c.cat].replace(/^.\s/,'')}</span>
+        </div>
+        <div class="card-desc">${c.desc}</div>
+        <div class="card-foot">
+          <span class="code" title="${snippet(c)}">${snippet(c)}</span>
+          <button class="cbtn" id="btn-${fc}" onclick="event.stopPropagation();doCopy('btn-${fc}','${snippet(c).replace(/'/g,"\\'")}')">copy</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  requestAnimationFrame(()=>fil.forEach(c=>{const w=document.getElementById('pw-'+firstCode(c));if(w)loadPreview(w,firstCode(c),c.cat)}));
+}
+
+function doCopy(id,txt){navigator.clipboard.writeText(txt).then(()=>{const b=document.getElementById(id);if(b){b.textContent='✓';b.classList.add('ok');setTimeout(()=>{b.textContent='copy';b.classList.remove('ok')},1400)}})}
+function addCombo(code,name){if(comboSlots.includes(code)){comboSlots=comboSlots.filter(x=>x!==code)}else if(comboSlots.length<3){comboSlots.push(code)}else{comboSlots.shift();comboSlots.push(code)};updateCombo();render()}
+function updateCombo(){for(let i=0;i<3;i++){const el=document.getElementById('cs'+i);if(comboSlots[i]){const c=UNIQUE_CODES.find(x=>x.code.split(' ')[0]===comboSlots[i]);el.textContent=c?c.name+' · '+comboSlots[i]:comboSlots[i];el.classList.add('filled')}else{el.textContent='пусто';el.classList.remove('filled')}}}
+function comboCopy(){if(!comboSlots.length)return;navigator.clipboard.writeText('--sref '+comboSlots.join(' ')).then(()=>{const b=document.querySelector('.combo-copy');b.textContent='Скопировано!';setTimeout(()=>b.textContent='Копировать --sref',1600)})}
+function comboClear(){comboSlots=[];updateCombo();render()}
+render();
+</script>
+</body>
+</html>
