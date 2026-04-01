@@ -714,11 +714,12 @@ function render(){
   const svLabel=c=>c.sv==='7'?'V7 native':c.sv==='4'?'sv4':('sv'+c.sv);
   const extURL=c=>{
     const fc=c.code.split(' ')[0];
-    if(c.src&&c.src.startsWith('@')){const handle=c.src.replace('@','');return `https://x.com/search?q=from%3A${handle}+%22${fc}%22+sref&f=live`;}
+    if(c.src==='@Midlibrary_io') return `https://x.com/Midlibrary_io`;
+    if(c.src&&c.src.startsWith('@')){const handle=c.src.replace('@','');return `https://x.com/search?q=from%3A${handle}+${fc}&f=live`;}
     if(c.src==='Lummi')return 'https://www.lummi.ai/sref-codes';
     if(c.src==='Midlibrary')return 'https://midlibrary.io/';
     if(c.src==='D.Bates')return 'https://medium.com/kinomoto-mag/a-mother-lode-of-midjourney-sref-codes-0020bf29546d';
-    return `https://sref-code.com/portfolio/sref-${c.code.split(' ')[0]}/`;
+    return `https://sref-code.com/portfolio/sref-${fc}/`;
   };
   const firstCode=c=>c.code.split(' ')[0];
   const sv=c=>c.sv==='4'?' --sv 4':c.sv==='7'?' --sv 7':'';
